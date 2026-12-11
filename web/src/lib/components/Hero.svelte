@@ -30,7 +30,7 @@
 				<a class="btn gold" href="#get">Install</a>
 				<a class="btn ghost" href="#promise">See the 7-day promise</a>
 			</div>
-			<p class="trust">Your choice, never forced. Nothing you browse leaves your device.</p>
+			<p class="trust">Free on every device. Your choice, never forced. Nothing you browse leaves your device.</p>
 		</div>
 	</div>
 	<div

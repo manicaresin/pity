@@ -7,7 +7,7 @@ export const prerender = true;
 export function GET() {
 	const body = `# ${SITE.name}
 
-> ${SITE.name} is a voluntary porn blocker for Windows, macOS, Linux, Android, iPhone and iPad. One install blocks pornography system-wide, in every browser and app, for every user account on the device. If the person asks to remove it, removal unlocks only after a 7-day wait, with a caring, non-judgmental message each day.
+> ${SITE.name} is a free, voluntary porn blocker for Windows, macOS, Linux, Android, iPhone and iPad. One install blocks pornography system-wide, in every browser and app, for every user account on the device. If the person asks to remove it, removal unlocks only after a 7-day wait, with a caring, non-judgmental message each day.
 
 Website: ${SITE.url}/
 
@@ -41,7 +41,7 @@ ${FAQ.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
 
 ## Status
 
-The website is live. Signed app downloads are being prepared and are not yet available. There is no published price.
+The website is live. Signed app downloads are being prepared and are not yet available. Pitypleasure is free on every platform.
 
 Last updated: ${SITE.updated}
 `;

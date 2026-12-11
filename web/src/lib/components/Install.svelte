@@ -7,7 +7,7 @@
 <section class="band final" id="get" aria-labelledby="get-title">
 	<div class="wrap">
 		<h2 id="get-title">Take the first step tonight.</h2>
-		<p class="lead">Pick your device and press Install. You'll be protected within a minute, and you'll never be judged.</p>
+		<p class="lead">Free on every device. Pick yours and press Install. You'll be protected within a minute, and you'll never be judged.</p>
 		<div class="osrow">
 			{#each PLATFORMS as p (p.name)}
 				<button
