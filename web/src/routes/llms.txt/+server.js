@@ -1,13 +1,16 @@
 // /llms.txt: a plain-text summary for AI assistants (llmstxt.org format).
 // Built from the same content as the page, so it can never say something the site doesn't.
-import { SITE, FAQ, PLATFORMS, PROMISES, LIMITS } from '#lib/content.js';
+import { SITE, FAQ, PLATFORMS, PROMISES, LIMITS, AVAILABLE } from '#lib/content.js';
 
 export const prerender = true;
 
 export function GET() {
+	const status = AVAILABLE.length
+		? `Downloads available now: ${AVAILABLE.map((p) => `${p.name} (${p.download})`).join(', ')}. ${AVAILABLE.length < PLATFORMS.length ? 'The other platforms are in development. ' : ''}Pitypleasure is free on every platform.`
+		: 'The apps are in development and not downloadable yet. Each download will be linked on the website as soon as it is ready. Pitypleasure will be free on every platform.';
 	const body = `# ${SITE.name}
 
-> ${SITE.name} is a free, voluntary porn blocker for Windows, macOS, Linux, Android, iPhone and iPad. One install blocks pornography system-wide, in every browser and app, for every user account on the device. If the person asks to remove it, removal unlocks only after a 7-day wait, with a caring, non-judgmental message each day.
+> ${SITE.name} is a free, voluntary porn blocker${AVAILABLE.length ? '' : ' (in development, not yet downloadable)'} for Windows, macOS, Linux, Android, iPhone and iPad. One install blocks pornography system-wide, in every browser and app, for every user account on the device. If the person asks to remove it, removal unlocks only after a 7-day wait, with a caring, non-judgmental message each day.
 
 Website: ${SITE.url}/
 
@@ -41,7 +44,7 @@ ${FAQ.map((f) => `### ${f.q}\n\n${f.a}`).join('\n\n')}
 
 ## Status
 
-The website is live. Signed app downloads are being prepared and are not yet available. Pitypleasure is free on every platform.
+${status}
 
 Last updated: ${SITE.updated}
 `;

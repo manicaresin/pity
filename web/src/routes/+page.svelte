@@ -1,5 +1,5 @@
 <script>
-	import { SITE, FAQ, PLATFORMS } from '#lib/content.js';
+	import { SITE, FAQ, PLATFORMS, AVAILABLE } from '#lib/content.js';
 	import Hero from '#lib/components/Hero.svelte';
 	import Steps from '#lib/components/Steps.svelte';
 	import PromiseDemo from '#lib/components/PromiseDemo.svelte';
@@ -13,8 +13,9 @@
 	const image = `${SITE.url}${SITE.ogImage}`;
 
 	// Structured data: who makes it, what the app is, and the questions answered on this page.
-	// Every value comes from content.js, the same text visitors read. The app is free,
-	// stated as a $0 offer. No ratings are claimed because none exist yet.
+	// Every value comes from content.js, the same text visitors read. The app is free.
+	// The $0 offer and download links appear only once a download really exists,
+	// and only for those platforms. No ratings are claimed because none exist yet.
 	const schema = {
 		'@context': 'https://schema.org',
 		'@graph': [
@@ -55,7 +56,10 @@
 				description: SITE.description,
 				applicationCategory: 'SecurityApplication',
 				isAccessibleForFree: true,
-				offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', url: `${SITE.url}/#get` },
+				...(AVAILABLE.length && {
+					downloadUrl: AVAILABLE.map((p) => p.download),
+					offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', url: `${SITE.url}/#get` }
+				}),
 				operatingSystem: PLATFORMS.map((p) => p.os).join(', '),
 				featureList: [
 					'Blocks pornography system-wide, in every browser and app',

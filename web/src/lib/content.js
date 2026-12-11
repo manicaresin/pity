@@ -40,50 +40,76 @@ export const PLATFORMS = [
 		os: 'Windows 10 and 11',
 		guards: 'A protected system service filters every web address lookup and blocks other ways around it',
 		covers: 'Every account, including new ones',
-		limit: 'An administrator can reinstall Windows'
+		limit: 'An administrator can reinstall Windows',
+		// Paste the signed download link here when this build is ready. null = coming soon.
+		download: null
 	},
 	{
 		name: 'macOS',
 		os: 'macOS 13 and later',
 		guards: 'An Apple-approved network extension',
 		covers: 'Every account',
-		limit: 'An admin can delete apps; strongest with a family profile'
+		limit: 'An admin can delete apps; strongest with a family profile',
+		// Paste the signed download link here when this build is ready. null = coming soon.
+		download: null
 	},
 	{
 		name: 'Linux',
 		os: 'Linux .deb, .rpm',
 		guards: 'A root service with firewall rules',
 		covers: 'Every account',
-		limit: 'Root can change anything'
+		limit: 'Root can change anything',
+		// Paste the signed download link here when this build is ready. null = coming soon.
+		download: null
 	},
 	{
 		name: 'Android',
 		os: 'Android 8 and later',
 		guards: 'An always-on private filter, with device admin protection',
 		covers: "The profile it's in; the whole phone in family mode",
-		limit: 'Outside family mode, settings can switch it off'
+		limit: 'Outside family mode, settings can switch it off',
+		// Paste the signed download link here when this build is ready. null = coming soon.
+		download: null
 	},
 	{
 		name: 'iPhone',
 		os: 'iPhone, iOS 16+',
 		guards: "Apple's Screen Time controls plus our filter",
 		covers: 'The phone',
-		limit: 'Strongest when a trusted friend or parent holds the Screen Time passcode'
+		limit: 'Strongest when a trusted friend or parent holds the Screen Time passcode',
+		// Paste the signed download link here when this build is ready. null = coming soon.
+		download: null
 	},
 	{
 		name: 'iPad',
 		os: 'iPad, iPadOS 16+',
 		guards: 'The same as iPhone',
 		covers: 'The iPad',
-		limit: 'The same as iPhone'
+		limit: 'The same as iPhone',
+		// Paste the signed download link here when this build is ready. null = coming soon.
+		download: null
 	}
 ];
+
+/** Platforms whose signed download exists. Drives every Install button and claim on the site. */
+export const AVAILABLE = PLATFORMS.filter((p) => p.download);
+export const CTA_LABEL = AVAILABLE.length ? 'Install' : 'Coming soon';
 
 export const FAQ = [
 	{
 		q: 'Is Pitypleasure free?',
 		a: 'Yes. Pitypleasure is free to download and use on every device: Windows, macOS, Linux, Android, iPhone and iPad.'
 	},
+	...(AVAILABLE.length < PLATFORMS.length
+		? [
+				{
+					q: 'When can I download Pitypleasure?',
+					a: AVAILABLE.length
+						? `It is available now for ${AVAILABLE.map((p) => p.name).join(', ')}. The other apps are in development, and each download will appear on this site as soon as it is ready.`
+						: 'The apps are in development and not downloadable yet. Each download will appear on this site as soon as it is ready, free on every device.'
+				}
+			]
+		: []),
 	{
 		q: 'How do I block porn on every browser and app at once?',
 		a: 'Install Pitypleasure once. It filters at the place your device looks up web addresses, underneath every browser and app, so Chrome, Safari, Firefox, Edge, private windows and apps are all covered without add-ons.'

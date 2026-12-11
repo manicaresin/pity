@@ -1,26 +1,35 @@
 <script>
-	import { PLATFORMS } from '#lib/content.js';
+	import { PLATFORMS, AVAILABLE } from '#lib/content.js';
 
-	let note = $state('Signed downloads will appear here when each build is ready.');
+	const allReady = AVAILABLE.length === PLATFORMS.length;
 </script>
 
 <section class="band final" id="get" aria-labelledby="get-title">
 	<div class="wrap">
-		<h2 id="get-title">Take the first step tonight.</h2>
-		<p class="lead">Free on every device. Pick yours and press Install. You'll be protected within a minute, and you'll never be judged.</p>
-		<div class="osrow">
+		{#if AVAILABLE.length === 0}
+			<h2 id="get-title">Coming soon to every device.</h2>
+			<p class="lead">
+				Pitypleasure will be free on Windows, macOS, Linux, Android, iPhone and iPad. The apps are in development
+				and not downloadable yet. Each download will appear right here as soon as it's ready.
+			</p>
+		{:else}
+			<h2 id="get-title">Take the first step tonight.</h2>
+			<p class="lead">
+				Free on every device. Pick yours and press Install. You'll be protected within a minute, and you'll never
+				be judged.{allReady ? '' : ' The rest are on their way.'}
+			</p>
+		{/if}
+		<ul class="osrow">
 			{#each PLATFORMS as p (p.name)}
-				<button
-					class="os"
-					type="button"
-					aria-label="Install for {p.os}"
-					onclick={() =>
-						(note = `The ${p.name} build is on its way. Signed downloads will appear here when it is ready.`)}
-					>Install<small>{p.os}</small></button
-				>
+				<li>
+					{#if p.download}
+						<a class="os" href={p.download} aria-label="Install for {p.os}">Install<small>{p.os}</small></a>
+					{:else}
+						<div class="os soon">{p.name}<small>Coming soon</small></div>
+					{/if}
+				</li>
 			{/each}
-		</div>
-		<p class="note" aria-live="polite">{note}</p>
+		</ul>
 	</div>
 	<svg class="ridge" viewBox="0 0 1600 170" preserveAspectRatio="none" aria-hidden="true">
 		<path
@@ -48,21 +57,37 @@
 		display: grid;
 		grid-template-columns: repeat(6, minmax(0, 1fr));
 		gap: 12px;
-		margin-top: 30px;
+		margin: 30px 0 0;
+		padding: 0;
+		list-style: none;
 	}
 
 	.os {
 		min-height: 84px;
+		height: 100%;
 		border-radius: 14px;
 		border: 1.5px solid color-mix(in srgb, var(--cream) 40%, transparent);
 		background: color-mix(in srgb, var(--cream) 8%, transparent);
 		color: var(--cream);
 		font: 600 18px var(--text);
-		cursor: pointer;
+		text-decoration: none;
 		display: grid;
-		place-items: center;
+		place-content: center;
+		justify-items: center;
 		gap: 2px;
 		padding: 10px;
+		text-align: center;
+	}
+
+	a.os:hover {
+		background: color-mix(in srgb, var(--cream) 16%, transparent);
+	}
+
+	/* not a button: nothing to press until the download exists */
+	.os.soon {
+		border-style: dashed;
+		background: transparent;
+		color: color-mix(in srgb, var(--cream) 88%, var(--sky));
 	}
 
 	.os small {
@@ -71,20 +96,16 @@
 		opacity: 0.85;
 	}
 
-	.os:hover {
-		background: color-mix(in srgb, var(--cream) 16%, transparent);
-	}
-
-	.note {
-		color: inherit;
-		opacity: 0.85;
-	}
-
+	/* the ridge runs edge to edge, past the section's side padding */
 	.ridge {
 		display: block;
-		width: 100%;
+		width: calc(
+			100% + max(5vw, 16px, env(safe-area-inset-left, 0px)) + max(5vw, 16px, env(safe-area-inset-right, 0px))
+		);
 		height: clamp(90px, 12vw, 170px);
 		margin-top: 44px;
+		margin-left: calc(-1 * max(5vw, 16px, env(safe-area-inset-left, 0px)));
+		margin-right: calc(-1 * max(5vw, 16px, env(safe-area-inset-right, 0px)));
 	}
 
 	@media (max-width: 900px) {
