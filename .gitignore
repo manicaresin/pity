@@ -1,6 +1,7 @@
 # Node / SvelteKit
 node_modules/
-web/build/
+web/dist/
+/dist/
 web/.svelte-kit/
 web/.vite/
 
