@@ -6,10 +6,10 @@ export const SITE = {
 	name: 'Pitypleasure',
 	url: 'https://pitypleasure.com',
 	// 60 characters or fewer, so Google shows it whole (checked by the test).
-	title: 'Pitypleasure: Porn Blocker for Every Device and Every User',
+	title: 'Pitypleasure: Free Porn Blocker for Every Device and User',
 	// 160 characters or fewer (checked by the test).
 	description:
-		'Block porn on Windows, Mac, Linux, Android, iPhone and iPad in one install. Every browser, app and user. Removal waits 7 kind days. Fully private.',
+		'Free porn blocker for Windows, Mac, Linux, Android, iPhone and iPad. One install covers every browser, app and user. Removal waits 7 kind days. Private.',
 	ogImage: '/og.jpg',
 	ogImageAlt:
 		'Pitypleasure: a Himalayan monastery below snow peaks with prayer flags, and the words "Choose your freedom once."',
@@ -80,6 +80,10 @@ export const PLATFORMS = [
 ];
 
 export const FAQ = [
+	{
+		q: 'Is Pitypleasure free?',
+		a: 'Yes. Pitypleasure is free to download and use on every device: Windows, macOS, Linux, Android, iPhone and iPad.'
+	},
 	{
 		q: 'How do I block porn on every browser and app at once?',
 		a: 'Install Pitypleasure once. It filters at the place your device looks up web addresses, underneath every browser and app, so Chrome, Safari, Firefox, Edge, private windows and apps are all covered without add-ons.'

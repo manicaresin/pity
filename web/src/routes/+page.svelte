@@ -13,8 +13,8 @@
 	const image = `${SITE.url}${SITE.ogImage}`;
 
 	// Structured data: who makes it, what the app is, and the questions answered on this page.
-	// Every value comes from content.js, the same text visitors read. No price or ratings
-	// are claimed because none exist yet.
+	// Every value comes from content.js, the same text visitors read. The app is free,
+	// stated as a $0 offer. No ratings are claimed because none exist yet.
 	const schema = {
 		'@context': 'https://schema.org',
 		'@graph': [
@@ -54,6 +54,8 @@
 				image,
 				description: SITE.description,
 				applicationCategory: 'SecurityApplication',
+				isAccessibleForFree: true,
+				offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD', url: `${SITE.url}/#get` },
 				operatingSystem: PLATFORMS.map((p) => p.os).join(', '),
 				featureList: [
 					'Blocks pornography system-wide, in every browser and app',
