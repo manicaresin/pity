@@ -1,0 +1,17 @@
+# One Rust workspace: the engine plus the native pieces of every app.
+[workspace]
+resolver = "2"
+members = ["core", "apps/desktop", "apps/android/rust", "apps/apple/rust"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+repository = "https://github.com/manicaresin/pity"
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+# A panic must never unwind across the C/JNI boundary; the services restart on exit.
+panic = "abort"

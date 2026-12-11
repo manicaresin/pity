@@ -1,0 +1,9 @@
+#!/bin/sh
+# pitypleasure firewall up|down|status
+set -e
+case "$1" in
+	up) nft -f /usr/lib/pitypleasure/pitypleasure.nft ;;
+	down) nft delete table inet pitypleasure 2>/dev/null || true ;;
+	status) nft list table inet pitypleasure ;;
+	*) echo "usage: $0 up|down|status" >&2; exit 2 ;;
+esac

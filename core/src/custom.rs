@@ -127,9 +127,9 @@ impl CustomList {
 
     /// (domain, days left before unblock; None if simply blocked)
     pub fn entries(&self) -> impl Iterator<Item = (&str, Option<u64>)> {
-        self.sites.iter().map(|(d, s)| {
-            (d.as_str(), s.as_ref().map(|l| l.seconds_left().div_ceil(crate::lock::DAY_SECS)))
-        })
+        self.sites
+            .iter()
+            .map(|(d, s)| (d.as_str(), s.as_ref().map(|l| l.seconds_left().div_ceil(crate::lock::DAY_SECS))))
     }
 
     pub fn len(&self) -> usize {

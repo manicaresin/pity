@@ -35,8 +35,10 @@ const DOH_RESOLVERS: &[&str] = &[
     "dns.adguard-dns.com",
 ];
 
-/// Mozilla's documented canary: NXDOMAIN here turns Firefox's DoH off.
-const FIREFOX_CANARY: &str = "use-application-dns.net";
+/// "No such name" for these turns encrypted bypasses off, as their makers document:
+/// Mozilla's canary turns Firefox's DoH off; Apple's mask names turn iCloud
+/// Private Relay off (Safari would otherwise skip the filter).
+const NXDOMAIN_NAMES: &[&str] = &["use-application-dns.net", "mask.icloud.com", "mask-h2.icloud.com"];
 
 pub struct Blocklist {
     domains: HashSet<String>,
@@ -109,7 +111,7 @@ impl Blocklist {
     /// The full decision for one DNS name, in priority order.
     pub fn decide(&self, host: &str) -> Verdict {
         let Some(h) = normalize(host) else { return Verdict::Allow };
-        if h == FIREFOX_CANARY {
+        if NXDOMAIN_NAMES.contains(&h.as_str()) {
             return Verdict::NxDomain;
         }
         if DOH_RESOLVERS.contains(&h.as_str()) {
@@ -152,8 +154,12 @@ fn safe_search(h: &str) -> Option<&'static str> {
     match h {
         "www.bing.com" | "bing.com" => Some("strict.bing.com"),
         "duckduckgo.com" | "www.duckduckgo.com" => Some("safe.duckduckgo.com"),
-        "www.youtube.com" | "youtube.com" | "m.youtube.com" | "youtubei.googleapis.com"
-        | "youtube.googleapis.com" | "www.youtube-nocookie.com" => Some("restrict.youtube.com"),
+        "www.youtube.com"
+        | "youtube.com"
+        | "m.youtube.com"
+        | "youtubei.googleapis.com"
+        | "youtube.googleapis.com"
+        | "www.youtube-nocookie.com" => Some("restrict.youtube.com"),
         _ if is_google_search(h) => Some("forcesafesearch.google.com"),
         _ => None,
     }
@@ -197,6 +203,8 @@ mod tests {
     fn decision_order() {
         let l = list();
         assert_eq!(l.decide("use-application-dns.net"), Verdict::NxDomain);
+        assert_eq!(l.decide("mask-h2.icloud.com"), Verdict::NxDomain);
+        assert_eq!(l.decide("www.icloud.com"), Verdict::Allow);
         assert_eq!(l.decide("dns.google"), Verdict::Block);
         assert_eq!(l.decide("www.google.co.uk"), Verdict::Rewrite("forcesafesearch.google.com"));
         assert_eq!(l.decide("www.youtube.com"), Verdict::Rewrite("restrict.youtube.com"));

@@ -1,0 +1,16 @@
+[package]
+name = "pity"
+description = "Pitypleasure desktop service and command line for Linux and Windows: a local DNS filter with the 7-day promise."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "pity"
+path = "src/main.rs"
+
+[dependencies]
+pity-core = { path = "../../core" }
+
+[target.'cfg(windows)'.dependencies]
+windows-service = "0.8.1"

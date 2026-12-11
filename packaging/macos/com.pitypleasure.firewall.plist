@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.pitypleasure.firewall</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/Library/Application Support/Pitypleasure/firewall</string>
+		<string>up</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<!-- Re-applied every 5 minutes, in case other software reloads pf. -->
+	<key>StartInterval</key>
+	<integer>300</integer>
+</dict>
+</plist>

@@ -1,0 +1,18 @@
+#!/bin/sh
+set -e
+case "$1" in
+	remove|deconfigure)
+		# The 7-day promise. Each attempt shows the words of the day.
+		if ! /usr/bin/pity may-remove; then
+			echo ""
+			echo "Nothing was removed. Pitypleasure keeps the promise you made to yourself."
+			exit 1
+		fi
+		if [ -d /run/systemd/system ]; then
+			systemctl disable --now pitypleasure.service || true
+		fi
+		pkill -x -u pitypleasure pity 2>/dev/null || true
+		/usr/lib/pitypleasure/firewall down
+		;;
+esac
+exit 0

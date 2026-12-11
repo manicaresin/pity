@@ -1,0 +1,10 @@
+# Pitypleasure: every name lookup on this Mac, from every user and app, goes to
+# the local filter on port 5395. Only the filter itself (user _pitypleasure)
+# reaches outside DNS servers. Loaded into the anchor com.apple/pitypleasure,
+# which macOS's own /etc/pf.conf already includes, so pf.conf is not edited.
+rdr pass on lo0 inet proto { udp tcp } from any to any port 53 -> 127.0.0.1 port 5395
+rdr pass on lo0 inet6 proto { udp tcp } from any to any port 53 -> ::1 port 5395
+pass out quick on ! lo0 route-to (lo0 127.0.0.1) inet proto { udp tcp } from any to any port 53 user != _pitypleasure keep state
+pass out quick on ! lo0 route-to (lo0 ::1) inet6 proto { udp tcp } from any to any port 53 user != _pitypleasure keep state
+# DNS over TLS / QUIC would skip the filter; apps then fall back to port 53.
+block return out quick proto { tcp udp } from any to any port 853

@@ -1,0 +1,20 @@
+#!/bin/sh
+# Remove Pitypleasure from this Mac:  sudo "/Library/Application Support/Pitypleasure/uninstall"
+# Keeps the 7-day promise: each attempt shows the words of the day.
+if [ "$(id -u)" != 0 ]; then echo "Please run with sudo." >&2; exit 1; fi
+if ! /usr/local/bin/pity may-remove; then
+	echo ""
+	echo "Nothing was removed. Pitypleasure keeps the promise you made to yourself."
+	exit 1
+fi
+for job in firewall daemon; do
+	launchctl bootout system "/Library/LaunchDaemons/com.pitypleasure.$job.plist" 2>/dev/null || true
+	rm -f "/Library/LaunchDaemons/com.pitypleasure.$job.plist"
+done
+"/Library/Application Support/Pitypleasure/firewall" down
+rm -rf "/Library/Application Support/Pitypleasure" /usr/local/bin/pity /Library/Logs/Pitypleasure.log
+dscl . -delete /Users/_pitypleasure 2>/dev/null || true
+dscl . -delete /Groups/_pitypleasure 2>/dev/null || true
+pkgutil --forget com.pitypleasure.mac >/dev/null 2>&1 || true
+dscacheutil -flushcache; killall -HUP mDNSResponder 2>/dev/null || true
+echo "Pitypleasure was removed. Go gently, and come back any time."

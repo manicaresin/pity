@@ -1,0 +1,35 @@
+[Unit]
+Description=Pitypleasure: blocks adult sites for every user and every app
+Documentation=https://pitypleasure.com
+After=network-pre.target
+Before=network.target nss-lookup.target
+Wants=nss-lookup.target
+
+[Service]
+Type=simple
+User=pitypleasure
+Group=pitypleasure
+# The firewall rules need root (the + prefix); the resolver itself does not.
+ExecStartPre=+/usr/lib/pitypleasure/firewall up
+ExecStart=/usr/bin/pity serve
+Restart=always
+RestartSec=1
+StateDirectory=pitypleasure
+StateDirectoryMode=0750
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

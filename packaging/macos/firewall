@@ -1,0 +1,13 @@
+#!/bin/sh
+# Pitypleasure firewall for macOS: up | down | status. Run as root.
+ANCHOR=com.apple/pitypleasure
+RULES="/Library/Application Support/Pitypleasure/pf.rules"
+case "$1" in
+	up)
+		/sbin/pfctl -a "$ANCHOR" -f "$RULES" 2>/dev/null
+		/sbin/pfctl -E >/dev/null 2>&1
+		exit 0 ;;
+	down) /sbin/pfctl -a "$ANCHOR" -F all 2>/dev/null; exit 0 ;;
+	status) /sbin/pfctl -a "$ANCHOR" -s rules; /sbin/pfctl -a "$ANCHOR" -s nat ;;
+	*) echo "usage: $0 up|down|status" >&2; exit 2 ;;
+esac

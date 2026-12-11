@@ -100,9 +100,157 @@ pub fn handle(list: &Blocklist, pkt: &[u8]) -> Action {
     }
 }
 
+/// A standard recursive query for `name`, used to ask upstream about the
+/// SafeSearch target in place of the name the app asked for.
+pub fn query_for(id: u16, name: &str, qtype: u16) -> Vec<u8> {
+    let mut p = Vec::with_capacity(18 + name.len());
+    p.extend_from_slice(&id.to_be_bytes());
+    p.extend_from_slice(&[0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0]); // RD, one question
+    for label in name.split('.').filter(|l| !l.is_empty()) {
+        p.push(label.len().min(63) as u8);
+        p.extend_from_slice(&label.as_bytes()[..label.len().min(63)]);
+    }
+    p.push(0);
+    p.extend_from_slice(&qtype.to_be_bytes());
+    p.extend_from_slice(&[0, 1]);
+    p
+}
+
+/// Skip a (possibly compressed) name starting at `i`; returns the index after it.
+fn skip_name(pkt: &[u8], mut i: usize) -> Option<usize> {
+    loop {
+        let len = *pkt.get(i)?;
+        if len & 0xC0 == 0xC0 {
+            return Some(i + 2);
+        }
+        if len == 0 {
+            return Some(i + 1);
+        }
+        i += 1 + len as usize;
+    }
+}
+
+/// Turn upstream's answer about the SafeSearch target into an answer for the
+/// original question: the same A/AAAA addresses, owned by the name the app
+/// asked for. HTTPS keeps working because the browser still sends the original
+/// host name, and the SafeSearch servers serve that name's certificate.
+pub fn answer_from(query: &[u8], upstream: &[u8]) -> Option<Vec<u8>> {
+    let q = parse_query(query)?;
+    if upstream.len() < 12 {
+        return None;
+    }
+    let qd = u16::from_be_bytes([upstream[4], upstream[5]]);
+    let an = u16::from_be_bytes([upstream[6], upstream[7]]);
+    let mut i = 12;
+    for _ in 0..qd {
+        i = skip_name(upstream, i)? + 4;
+    }
+    let mut records: Vec<(u32, &[u8])> = Vec::new();
+    for _ in 0..an {
+        i = skip_name(upstream, i)?;
+        let h = upstream.get(i..i + 10)?;
+        let rtype = u16::from_be_bytes([h[0], h[1]]);
+        let ttl = u32::from_be_bytes([h[4], h[5], h[6], h[7]]);
+        let len = u16::from_be_bytes([h[8], h[9]]) as usize;
+        let data = upstream.get(i + 10..i + 10 + len)?;
+        if rtype == q.qtype && (rtype == TYPE_A || rtype == TYPE_AAAA) {
+            records.push((ttl, data));
+        }
+        i += 10 + len;
+    }
+    let mut out = Vec::with_capacity(q.end + records.len() * 28);
+    out.extend_from_slice(&query[0..2]);
+    out.push(0x80 | (query[2] & 0x79)); // QR, keep opcode and RD
+    out.push(0x80); // RA, NOERROR
+    out.extend_from_slice(&[0, 1]);
+    out.extend_from_slice(&(records.len() as u16).to_be_bytes());
+    out.extend_from_slice(&[0, 0, 0, 0]);
+    out.extend_from_slice(&query[12..q.end]);
+    for (ttl, data) in records {
+        out.extend_from_slice(&[0xC0, 12]);
+        out.extend_from_slice(&q.qtype.to_be_bytes());
+        out.extend_from_slice(&[0, 1]);
+        out.extend_from_slice(&ttl.to_be_bytes());
+        out.extend_from_slice(&(data.len() as u16).to_be_bytes());
+        out.extend_from_slice(data);
+    }
+    Some(out)
+}
+
+/// For `Action::ResolveInstead`: the query to send upstream instead.
+pub fn rewrite_query(query: &[u8], target: &str) -> Option<Vec<u8>> {
+    let q = parse_query(query)?;
+    Some(query_for(u16::from_be_bytes([query[0], query[1]]), target, q.qtype))
+}
+
+/// "Server failure" for a query we could not resolve, so the app gives up
+/// (or tries again) at once instead of waiting for a timeout.
+pub fn servfail(query: &[u8]) -> Option<Vec<u8>> {
+    let q = parse_query(query)?;
+    let mut out = query[..q.end].to_vec();
+    out[2] = 0x80 | (query[2] & 0x79);
+    out[3] = 0x80 | 2;
+    out[4..12].copy_from_slice(&[0, 1, 0, 0, 0, 0, 0, 0]);
+    Some(out)
+}
+
+/// True if a reply was cut short and should be retried over TCP.
+pub fn is_truncated(reply: &[u8]) -> bool {
+    reply.len() > 2 && reply[2] & 0x02 != 0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn servfail_keeps_id_and_question() {
+        let q = query("example.com", TYPE_A);
+        let r = servfail(&q).unwrap();
+        assert_eq!(&r[0..2], &q[0..2]);
+        assert_eq!(r[3] & 0x0F, 2);
+        assert_eq!(&r[12..], &q[12..]);
+        assert!(parse_query(&r).is_none(), "it is a response, not a query");
+        assert!(servfail(&[1, 2, 3]).is_none());
+    }
+
+    #[test]
+    fn safesearch_answer_is_owned_by_the_original_name() {
+        let orig = query("www.google.com", TYPE_A);
+        let up_q = rewrite_query(&orig, "forcesafesearch.google.com").unwrap();
+        assert_eq!(parse_query(&up_q).unwrap().name, "forcesafesearch.google.com");
+        assert_eq!(&up_q[0..2], &orig[0..2]);
+        // upstream reply: question echoed, then a CNAME and an A record, compressed names
+        let mut up = up_q.clone();
+        up[2] |= 0x80;
+        up[3] = 0x80;
+        up[7] = 2; // two answers
+        up.extend_from_slice(&[0xC0, 12, 0, 5, 0, 1, 0, 0, 0, 60, 0, 2, 0xC0, 12]); // CNAME (skipped)
+        up.extend_from_slice(&[0xC0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 216, 239, 38, 120]);
+        let ans = answer_from(&orig, &up).unwrap();
+        assert_eq!(
+            parse_query(&{
+                let mut a = ans.clone();
+                a[2] &= 0x7F;
+                a
+            })
+            .unwrap()
+            .name,
+            "www.google.com"
+        );
+        assert_eq!(u16::from_be_bytes([ans[6], ans[7]]), 1);
+        assert_eq!(&ans[ans.len() - 4..], &[216, 239, 38, 120]);
+        assert!(!is_truncated(&ans));
+    }
+
+    #[test]
+    fn rejects_broken_upstream() {
+        let orig = query("www.google.com", TYPE_A);
+        assert!(answer_from(&orig, &[1, 2, 3]).is_none());
+        let mut up = orig.clone();
+        up[7] = 1; // claims an answer that isn't there
+        assert!(answer_from(&orig, &up).is_none());
+    }
 
     fn query(name: &str, qtype: u16) -> Vec<u8> {
         let mut p = vec![0xAB, 0xCD, 0x01, 0x00, 0, 1, 0, 0, 0, 0, 0, 0];
@@ -146,9 +294,7 @@ mod tests {
     #[test]
     fn canary_gets_nxdomain_and_others_route_right() {
         let list = Blocklist::from_text("adult-example.com");
-        let Action::Reply(r) = handle(&list, &query("use-application-dns.net", TYPE_A)) else {
-            panic!()
-        };
+        let Action::Reply(r) = handle(&list, &query("use-application-dns.net", TYPE_A)) else { panic!() };
         assert_eq!(r[3] & 0x0F, 3);
         assert_eq!(handle(&list, &query("wikipedia.org", TYPE_A)), Action::Forward);
         assert_eq!(

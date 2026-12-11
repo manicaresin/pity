@@ -1,0 +1,35 @@
+#!/bin/sh
+# Runs as root after the files are copied.
+set -e
+SUPPORT="/Library/Application Support/Pitypleasure"
+
+# A hidden system user for the filter, so the firewall can tell it apart.
+if ! dscl . -read /Users/_pitypleasure >/dev/null 2>&1; then
+	id=300
+	while dscl . -list /Users UniqueID | awk '{print $2}' | grep -qx "$id" || \
+	      dscl . -list /Groups PrimaryGroupID | awk '{print $2}' | grep -qx "$id"; do id=$((id + 1)); done
+	dscl . -create /Groups/_pitypleasure PrimaryGroupID "$id"
+	dscl . -create /Groups/_pitypleasure RealName "Pitypleasure"
+	dscl . -create /Users/_pitypleasure UniqueID "$id"
+	dscl . -create /Users/_pitypleasure PrimaryGroupID "$id"
+	dscl . -create /Users/_pitypleasure UserShell /usr/bin/false
+	dscl . -create /Users/_pitypleasure NFSHomeDirectory /var/empty
+	dscl . -create /Users/_pitypleasure RealName "Pitypleasure"
+	dscl . -create /Users/_pitypleasure IsHidden 1
+fi
+install -d -o _pitypleasure -g _pitypleasure -m 0750 "$SUPPORT/state"
+touch /Library/Logs/Pitypleasure.log && chown _pitypleasure /Library/Logs/Pitypleasure.log
+
+for job in daemon firewall; do
+	launchctl bootout system "/Library/LaunchDaemons/com.pitypleasure.$job.plist" 2>/dev/null || true
+done
+launchctl bootstrap system /Library/LaunchDaemons/com.pitypleasure.daemon.plist
+# Turn the firewall on only once the filter answers, so the internet never goes dark.
+i=0
+until /usr/local/bin/pity status >/dev/null 2>&1; do
+	i=$((i + 1)); [ $i -gt 40 ] && { echo "Pitypleasure filter did not start" >&2; exit 1; }
+	sleep 0.5
+done
+launchctl bootstrap system /Library/LaunchDaemons/com.pitypleasure.firewall.plist
+dscacheutil -flushcache; killall -HUP mDNSResponder 2>/dev/null || true
+exit 0

@@ -1,0 +1,15 @@
+Pitypleasure blocks adult sites for every user and every app on this Mac.
+
+What it changes:
+• A small background service answers this Mac's name lookups and blocks adult sites. Google, Bing and YouTube stay on their safe modes.
+• The Mac's own firewall (pf) sends every lookup to that service, so no browser or app goes around it. iCloud Private Relay is turned off for this network, because it would go around the filter.
+
+The promise:
+• You can always remove Pitypleasure, but removal waits 7 days from your first request, with a few caring words each day.
+• Choosing to stay clears the wait: run "pity stay" in Terminal.
+
+Block more sites any time:  pity add site.com
+See what is happening:      pity status
+Remove (after 7 days):      sudo "/Library/Application Support/Pitypleasure/uninstall"
+
+Free, no ads, nothing you browse leaves this Mac except the normal lookups every computer makes.
