@@ -1,0 +1,12 @@
+{
+	"name": "pitypleasure",
+	"private": true,
+	"description": "Builds the Pitypleasure website from web/ into ./dist, so Zoho Catalyst Slate works with its default settings (npm install, npm run build, dist).",
+	"scripts": {
+		"build": "npm --prefix web ci && npm --prefix web run build && node scripts/copy-dist.mjs",
+		"test": "npm --prefix web test"
+	},
+	"engines": {
+		"node": ">=22.12"
+	}
+}

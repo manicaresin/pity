@@ -19,7 +19,7 @@ cd web
 npm ci
 npm test        # parser and SEO-length checks
 npm run check   # Svelte type check
-npm run build   # writes web/build/
+npm run build   # writes web/dist/
 ```
 
 What the build contains:
@@ -35,19 +35,21 @@ All copy lives in `web/src/lib/content.js`. Change it there and the page, the FA
 ## Deploy to Zoho Catalyst (Slate)
 
 The build is static files, so Slate only has to serve them. `web/static/.catalyst/slate-config.toml`
-is copied into `web/build/` on every build.
+is copied into the output on every build.
 
 ### Option A: from GitHub (builds on every push)
 
-In the Catalyst console, open your project, then **Slate**, and create an app from this GitHub repository:
+Slate's default settings work as they are:
 
-- Branch: `main`
-- Root directory: `web`
-- Framework: Svelte (SvelteKit)
-- Install command: `npm ci`
-- Build command: `npm run build`
-- Output directory: `build`
-- Node.js: 22
+| Slate field | Value |
+|---|---|
+| Build Path | `dist` |
+| Install Command | `npm install` |
+| Build Command | `npm run build` |
+| Node.js (if offered) | 22 |
+
+This works from the repository root (the root `package.json` builds `web/` and copies the result
+to `./dist`) and also if you set Slate's root directory to `web` (it then builds straight into `web/dist`).
 
 ### Option B: from your computer with the Catalyst CLI
 
@@ -61,7 +63,7 @@ catalyst login
 cd web && npm ci && npm run build
 ```
 ```bash
-catalyst slate:link --source "$(pwd)/build" --name pitypleasure --framework static -ni
+catalyst slate:link --source "$(pwd)/dist" --name pitypleasure --framework static -ni
 ```
 ```bash
 catalyst deploy slate pitypleasure -m "Website" -ni
