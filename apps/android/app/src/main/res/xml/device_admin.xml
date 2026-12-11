@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- No powers are used. Being an admin only means Android asks before removal,
+     and shows the words of the day. -->
+<device-admin>
+    <uses-policies />
+</device-admin>

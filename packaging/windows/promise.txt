@@ -1,0 +1,12 @@
+Pitypleasure blocks adult sites for every user account and every app on this computer.
+
+What it changes:
+- A small service, "Pitypleasure", answers this computer's name lookups and blocks adult sites. It keeps Google, Bing and YouTube on their safe modes.
+- Windows is told to send every lookup to that service, and the firewall lets lookups go only to it or to Cloudflare for Families.
+- Chrome, Edge, Brave and Firefox are asked not to use their own private DNS.
+
+The promise:
+- You can always remove Pitypleasure, but removal waits 7 days from your first request. Each day, a few caring words.
+- Choosing to stay clears the wait. Run "pity stay", or simply do nothing.
+
+It is free, it shows no ads, and nothing you browse leaves this computer except the normal lookups that every computer makes.

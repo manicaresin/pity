@@ -1,0 +1,81 @@
+# XcodeGen project: run `xcodegen generate` in this folder, then open Pitypleasure.xcodeproj.
+# Before that, run ../build-rust.sh once (builds the Rust engine and fetches the list).
+name: Pitypleasure
+options:
+  bundleIdPrefix: com.pitypleasure
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    # Set your Apple team ID here (or in Xcode) to sign for a device.
+    DEVELOPMENT_TEAM: ""
+    SWIFT_OBJC_BRIDGING_HEADER: Sources/Shared/Bridging.h
+    HEADER_SEARCH_PATHS: $(SRCROOT)/../rust/include
+targets:
+  Pitypleasure:
+    type: application
+    platform: iOS
+    scheme: {}
+    sources:
+      - Sources/App
+      - Sources/Shared
+      - path: Resources/blocklist.txt
+        buildPhase: resources
+    info:
+      path: Sources/App/Info.plist
+      properties:
+        CFBundleDisplayName: Pitypleasure
+        UILaunchScreen:
+          UIColorName: ""
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.pitypleasure.app.tick]
+    entitlements:
+      path: Sources/App/App.entitlements
+      properties:
+        com.apple.developer.family-controls: true
+        com.apple.developer.networking.networkextension: [content-filter-provider]
+        com.apple.security.application-groups: [group.com.pitypleasure.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pitypleasure.app
+    dependencies:
+      - target: PityFilter
+      - framework: ../build/PityCore.xcframework
+        embed: false
+      - sdk: NetworkExtension.framework
+      - sdk: FamilyControls.framework
+      - sdk: ManagedSettings.framework
+      - sdk: BackgroundTasks.framework
+  PityFilter:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Sources/Filter
+      - Sources/Shared
+    info:
+      path: Sources/Filter/Info.plist
+      properties:
+        CFBundleDisplayName: Pitypleasure Filter
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.networkextension.filter-data
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).FilterDataProvider
+    entitlements:
+      path: Sources/Filter/Filter.entitlements
+      properties:
+        com.apple.developer.networking.networkextension: [content-filter-provider]
+        com.apple.security.application-groups: [group.com.pitypleasure.shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pitypleasure.app.filter
+    dependencies:
+      - framework: ../build/PityCore.xcframework
+        embed: false
+      - sdk: NetworkExtension.framework

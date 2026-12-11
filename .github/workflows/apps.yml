@@ -1,0 +1,210 @@
+# Builds every app, installs each one on a real machine of its kind, and checks
+# that adult sites are blocked and that removal waits. On a "v*" tag, the
+# installers are attached to a draft GitHub release.
+name: apps
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust engine (format, lint, tests)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  linux:
+    name: Linux .deb (${{ matrix.arch }})
+    needs: rust
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, arch: amd64 }
+          - { runner: ubuntu-24.04-arm, arch: arm64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq dnsutils
+      - run: packaging/linux/build-deb.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: "linux-${{ matrix.arch }}", path: out/*.deb, if-no-files-found: error }
+      - name: Install on real systemd and check
+        run: |
+          set -eux
+          sudo apt-get install -y -qq ./out/pitypleasure_*.deb
+          sleep 3
+          systemctl is-active pitypleasure
+          sudo /usr/lib/pitypleasure/firewall status
+          r=$(dig @8.8.8.8 pornhub.com +short +time=5 | head -1); test "$r" = "0.0.0.0"
+          r=$(dig @8.8.8.8 example.com +short +time=5 | head -1); test -n "$r" && test "$r" != "0.0.0.0"
+          getent hosts www.xvideos.com | grep -E '^(::|0\.0\.0\.0) '
+          pity add my-test-site.example
+          r=$(dig my-test-site.example +short +time=5 | head -1); test "$r" = "0.0.0.0"
+          if sudo apt-get remove -y pitypleasure; then echo "removal should have waited 7 days"; exit 1; fi
+          dpkg -s pitypleasure | grep -q "install ok installed"
+          pity status | tee /dev/stderr | grep -q "Waiting: day 0 of 7"
+
+  windows:
+    name: Windows installer (built on Linux)
+    needs: rust
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq mingw-w64 nsis
+      - run: rustup target add x86_64-pc-windows-gnu
+      - run: packaging/windows/build.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: windows, path: out/*.exe, if-no-files-found: error }
+
+  windows-test:
+    name: Windows install and check
+    needs: windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { name: windows, path: out }
+      - name: Install silently and check
+        shell: pwsh
+        run: |
+          $dir = 'C:\Program Files\Pitypleasure'
+          $setup = (Get-ChildItem out\*.exe | Select-Object -First 1).FullName
+          $p = Start-Process $setup -ArgumentList '/S' -Wait -PassThru
+          "install exit code: $($p.ExitCode)"; if ($p.ExitCode -ne 0) { exit 1 }
+          Get-Service Pitypleasure | Format-List Name, Status, StartType
+          Get-DnsClientNrptRule | Format-Table Namespace, NameServers, Comment
+          Clear-DnsClientCache
+          $a = (Resolve-DnsName pornhub.com -Type A -DnsOnly | Where-Object Type -eq 'A').IPAddress
+          "pornhub.com -> $a"; if ($a -ne '0.0.0.0') { exit 1 }
+          $b = (Resolve-DnsName example.com -Type A -DnsOnly | Where-Object Type -eq 'A').IPAddress
+          "example.com -> $b"; if (-not $b -or $b -contains '0.0.0.0') { exit 1 }
+          Get-Content 'C:\ProgramData\Pitypleasure\network.log' -ErrorAction SilentlyContinue
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultOutboundAction, AllowLocalFirewallRules
+          Get-NetFirewallRule -Group Pitypleasure | ForEach-Object {
+            $a = $_ | Get-NetFirewallAddressFilter; $p = $_ | Get-NetFirewallPortFilter
+            "{0} | {1} | {2} {3} | {4}" -f $_.DisplayName, $_.Enabled, $p.Protocol, $p.RemotePort, ($a.RemoteAddress -join ',')
+          }
+          $fw = @(Get-NetFirewallProfile | Where-Object Enabled).Count
+          # A program that asks Google directly for a blocked name must not get its real address.
+          $direct = (Resolve-DnsName pornhub.com -Server 8.8.8.8 -Type A -DnsOnly -QuickTimeout -ErrorAction SilentlyContinue | Where-Object Type -eq 'A').IPAddress
+          "firewall profiles on: $fw; direct lookup to 8.8.8.8 for pornhub.com -> $direct"
+          if ($direct -and $direct -ne '0.0.0.0') { "a direct lookup went around the filter"; exit 1 }
+          & "$dir\pity.exe" status
+          $u = Start-Process "$dir\uninstall.exe" -ArgumentList '/S', "_?=$dir" -Wait -PassThru
+          "uninstall exit code: $($u.ExitCode)"
+          if ($u.ExitCode -eq 0 -or -not (Test-Path "$dir\pity.exe")) { "removal should have waited 7 days"; exit 1 }
+          $s = & "$dir\pity.exe" status | Out-String; $s
+          if ($s -notmatch 'Waiting: day 0 of 7') { exit 1 }
+      - name: Restore network for the runner
+        if: always()
+        shell: pwsh
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File 'C:\Program Files\Pitypleasure\network.ps1' -Mode Restore
+
+  android:
+    name: Android APK and emulator check
+    needs: rust
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: "21" }
+      # Caches Gradle's downloads between runs, so Maven Central is not asked
+      # for every library on every push (it rate-limits: HTTP 429).
+      - uses: gradle/actions/setup-gradle@v6
+      - run: rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
+      - name: Build release APK and lint
+        working-directory: apps/android
+        run: |
+          export ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+          ./gradlew --no-daemon assembleRelease lintRelease
+          mkdir -p ../../out
+          cp app/build/outputs/apk/release/app-release.apk "../../out/Pitypleasure-$(sed -n 's/^version = "\(.*\)"/\1/p' ../../Cargo.toml | head -1)-android.apk"
+      - uses: actions/upload-artifact@v7
+        with: { name: android, path: out/*.apk, if-no-files-found: error }
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: sh apps/android/device-test.sh out/*-android.apk
+
+  macos:
+    name: macOS .pkg, install and check
+    needs: rust
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+      - run: packaging/macos/build.sh
+      - uses: actions/upload-artifact@v7
+        with: { name: macos, path: out/*.pkg, if-no-files-found: error }
+      - name: Install and check
+        run: |
+          set -eux
+          sudo installer -pkg out/Pitypleasure-*-macos.pkg -target /
+          sleep 3
+          sudo launchctl print system/com.pitypleasure.daemon | head -12
+          sudo "/Library/Application Support/Pitypleasure/firewall" status
+          pity status
+          r=$(dig @8.8.8.8 pornhub.com +short +time=5 | head -1); test "$r" = "0.0.0.0"
+          r=$(dig @8.8.8.8 example.com +short +time=5 | head -1); test -n "$r" && test "$r" != "0.0.0.0"
+          dscacheutil -q host -a name www.xvideos.com | tee /dev/stderr | grep -E 'address: (0\.0\.0\.0|::)$'
+          if sudo "/Library/Application Support/Pitypleasure/uninstall"; then echo "removal should have waited 7 days"; exit 1; fi
+          test -x /usr/local/bin/pity
+          pity status | grep -q "Waiting: day 0 of 7"
+
+  ios:
+    name: iPhone and iPad app (compile)
+    needs: rust
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup target add aarch64-apple-ios aarch64-apple-ios-sim x86_64-apple-ios
+      - run: brew install xcodegen
+      - run: apps/apple/build-rust.sh
+      - name: Build for simulator and for devices (unsigned)
+        working-directory: apps/apple/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project Pitypleasure.xcodeproj -scheme Pitypleasure -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+          xcodebuild -project Pitypleasure.xcodeproj -scheme Pitypleasure -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO build
+
+  release:
+    name: Draft release with every installer
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows-test, android, macos, ios]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with: { path: out, merge-multiple: true }
+      - run: ls -la out
+      - run: gh release create "$GITHUB_REF_NAME" out/* --draft --title "Pitypleasure $GITHUB_REF_NAME" --notes "Installers for Linux, Windows, macOS and Android." --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

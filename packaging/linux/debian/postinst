@@ -1,0 +1,22 @@
+#!/bin/sh
+set -e
+case "$1" in
+	configure|abort-remove|abort-deconfigure|abort-upgrade)
+		getent passwd pitypleasure >/dev/null || useradd --system --user-group --no-create-home \
+			--home-dir /var/lib/pitypleasure --shell /usr/sbin/nologin pitypleasure
+		install -d -o pitypleasure -g pitypleasure -m 0750 /var/lib/pitypleasure
+		if [ -d /run/systemd/system ]; then
+			systemctl daemon-reload
+			systemctl enable pitypleasure.service
+			systemctl restart pitypleasure.service
+			echo ""
+			echo "Pitypleasure is on for every user and every app on this computer."
+			echo "Block more sites: pity add site.com    Status: pity status"
+		else
+			# Without systemd nothing would keep the resolver running, so the
+			# firewall stays off rather than cut this computer's internet.
+			echo "Pitypleasure needs systemd to run its filter; it was not found." >&2
+		fi
+		;;
+esac
+exit 0

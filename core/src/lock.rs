@@ -61,11 +61,7 @@ impl Lock {
         self.last_seen = self.last_seen.max(now);
         if let Phase::Waiting { credited } = self.phase {
             let credited = credited + gap;
-            self.phase = if credited >= COOLDOWN_SECS {
-                Phase::Released
-            } else {
-                Phase::Waiting { credited }
-            };
+            self.phase = if credited >= COOLDOWN_SECS { Phase::Released } else { Phase::Waiting { credited } };
         }
     }
 
@@ -107,12 +103,8 @@ impl Lock {
             (Some(&"v1"), Some(&"waiting"), Some(c), Some(t)) if c < COOLDOWN_SECS => {
                 Self { phase: Phase::Waiting { credited: c }, last_seen: t }
             }
-            (Some(&"v1"), Some(&"released"), Some(_), Some(t)) => {
-                Self { phase: Phase::Released, last_seen: t }
-            }
-            (Some(&"v1"), Some(&"guarding"), Some(_), Some(t)) => {
-                Self { phase: Phase::Guarding, last_seen: t }
-            }
+            (Some(&"v1"), Some(&"released"), Some(_), Some(t)) => Self { phase: Phase::Released, last_seen: t },
+            (Some(&"v1"), Some(&"guarding"), Some(_), Some(t)) => Self { phase: Phase::Guarding, last_seen: t },
             _ => Self::new(now),
         }
     }
