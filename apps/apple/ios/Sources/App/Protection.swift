@@ -120,8 +120,8 @@ final class Protection: ObservableObject {
             .map { Date().timeIntervalSince($0) } ?? .infinity
         guard age > 24 * 3600,
               let url = URL(string: "https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts"),
-              let (data, _) = try? await URLSession.shared.data(from: url),
-              let text = String(data: data, encoding: .utf8)
+              let download = try? await URLSession.shared.data(from: url),
+              let text = String(data: download.0, encoding: .utf8)
         else { return }
         _ = engine.acceptList(text)
     }

@@ -212,6 +212,8 @@ fn uninstall_stays_locked_when_the_service_is_down() {
         .output()
         .unwrap();
     assert_eq!(out.status.code(), Some(1));
+    let text = String::from_utf8_lossy(&out.stdout);
+    assert!(text.contains("not running") && !text.contains("start now"), "{text}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

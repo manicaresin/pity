@@ -17,6 +17,7 @@ xcodebuild -create-xcframework \
 	-library "$OUT/sim/libpity_apple.a" -headers "$HERE/rust/include" \
 	-output "$OUT/PityCore.xcframework"
 LIST="$HERE/ios/Resources/blocklist.txt"
+mkdir -p "$(dirname "$LIST")"
 if [ ! -s "$LIST" ]; then
 	if [ -n "${PITY_LIST_FILE:-}" ]; then cp "$PITY_LIST_FILE" "$LIST"; else
 		curl -fsSL --retry 3 -o "$LIST" https://raw.githubusercontent.com/StevenBlack/hosts/master/alternates/porn-only/hosts

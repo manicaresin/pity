@@ -18,9 +18,11 @@ $Policies = @(
 $NotFilter4 = @('0.0.0.0-1.0.0.2', '1.0.0.4-1.1.1.2', '1.1.1.4-126.255.255.255', '128.0.0.0-255.255.255.255')
 $NotFilter6 = @('::', '::2-ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff')
 
+New-Item -ItemType Directory -Force -Path $Data | Out-Null
+Start-Transcript -Path (Join-Path $Data 'network.log') -Append | Out-Null
+
 if ($Mode -eq 'Apply') {
     # Only SYSTEM and Administrators may change the saved state.
-    New-Item -ItemType Directory -Force -Path $Data | Out-Null
     icacls $Data /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' '*S-1-5-32-545:(OI)(CI)RX' | Out-Null
 
     # One rule for the root of all names: every adapter, including ones added later.
@@ -63,3 +65,4 @@ if ($Mode -eq 'Apply') {
     }
 }
 Clear-DnsClientCache
+Stop-Transcript | Out-Null

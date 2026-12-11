@@ -132,6 +132,10 @@ fn may_remove() -> ExitCode {
     if st.lock.may_remove() {
         println!("{}", pity_core::solace::for_day(7));
         ExitCode::SUCCESS
+    } else if st.lock.phase == pity_core::Phase::Guarding {
+        println!("The Pitypleasure service is not running right now, so the 7-day wait could not start.");
+        println!("It restarts by itself. Please try again in a minute.");
+        ExitCode::FAILURE
     } else {
         print!("{}{}", st.waiting_words(), hint("remove", "wait"));
         ExitCode::FAILURE

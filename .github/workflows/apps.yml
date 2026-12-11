@@ -95,10 +95,17 @@ jobs:
           "pornhub.com -> $a"; if ($a -ne '0.0.0.0') { exit 1 }
           $b = (Resolve-DnsName example.com -Type A -DnsOnly | Where-Object Type -eq 'A').IPAddress
           "example.com -> $b"; if (-not $b -or $b -contains '0.0.0.0') { exit 1 }
+          Get-Content 'C:\ProgramData\Pitypleasure\network.log' -ErrorAction SilentlyContinue
+          Get-NetFirewallProfile | Format-Table Name, Enabled, DefaultOutboundAction, AllowLocalFirewallRules
+          Get-NetFirewallRule -Group Pitypleasure | ForEach-Object {
+            $a = $_ | Get-NetFirewallAddressFilter; $p = $_ | Get-NetFirewallPortFilter
+            "{0} | {1} | {2} {3} | {4}" -f $_.DisplayName, $_.Enabled, $p.Protocol, $p.RemotePort, ($a.RemoteAddress -join ',')
+          }
           $fw = @(Get-NetFirewallProfile | Where-Object Enabled).Count
-          $direct = Resolve-DnsName example.com -Server 8.8.8.8 -DnsOnly -QuickTimeout -ErrorAction SilentlyContinue
-          "firewall profiles on: $fw; direct lookup to 8.8.8.8 answered: $([bool]$direct)"
-          if ($fw -gt 0 -and $direct) { "a direct lookup went around the filter"; exit 1 }
+          # A program that asks Google directly for a blocked name must not get its real address.
+          $direct = (Resolve-DnsName pornhub.com -Server 8.8.8.8 -Type A -DnsOnly -QuickTimeout -ErrorAction SilentlyContinue | Where-Object Type -eq 'A').IPAddress
+          "firewall profiles on: $fw; direct lookup to 8.8.8.8 for pornhub.com -> $direct"
+          if ($direct -and $direct -ne '0.0.0.0') { "a direct lookup went around the filter"; exit 1 }
           & "$dir\pity.exe" status
           $u = Start-Process "$dir\uninstall.exe" -ArgumentList '/S', "_?=$dir" -Wait -PassThru
           "uninstall exit code: $($u.ExitCode)"

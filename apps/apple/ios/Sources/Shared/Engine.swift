@@ -9,10 +9,11 @@ final class Engine {
 
     init() {
         let fm = FileManager.default
-        folder = fm.containerURL(forSecurityApplicationGroupIdentifier: Engine.appGroup)
+        let dir = fm.containerURL(forSecurityApplicationGroupIdentifier: Engine.appGroup)
             ?? fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        try? fm.createDirectory(at: folder, withIntermediateDirectories: true)
-        device = pity_open(folder.path)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        folder = dir
+        device = pity_open(dir.path)
     }
 
     deinit { pity_close(device) }

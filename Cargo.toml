@@ -7,7 +7,6 @@ members = ["core", "apps/desktop", "apps/android/rust", "apps/apple/rust"]
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-repository = "https://github.com/manicaresin/pity"
 
 [profile.release]
 lto = true
