@@ -10,9 +10,18 @@ lookup() { adb shell ping -c 1 -W 2 "$1" 2>&1 | grep -o '^PING [^ ]* ([0-9.]*)' 
 is_blocked() { [ "$1" = 0.0.0.0 ] || [ "$1" = 127.0.0.1 ]; }
 
 # Test the test: before protection, the same name must resolve to a real address.
-before=$(lookup pornhub.com)
+# (The emulator's network can take a while after boot, so wait for a real answer.)
+before=""
+for _ in $(seq 1 20); do
+	before=$(lookup pornhub.com)
+	[ -n "$before" ] && break
+	sleep 3
+done
 echo "before protection: pornhub.com -> ${before:-no answer}"
-[ -n "$before" ] && ! is_blocked "$before"
+if [ -z "$before" ] || is_blocked "$before"; then
+	echo "the emulator could not resolve names on its own, so the test would prove nothing" >&2
+	exit 1
+fi
 
 adb install -r "$APK"
 adb shell appops set "$PKG" ACTIVATE_VPN allow   # the "allow VPN" tap, done by the test
