@@ -1,0 +1,31 @@
+{
+	"name": "pitypleasure-web",
+	"private": true,
+	"version": "1.0.0",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"check": "svelte-kit sync && svelte-check",
+		"test": "node --test src/lib/*.test.js"
+	},
+	"devDependencies": {
+		"@sveltejs/adapter-static": "^4.0.1",
+		"@sveltejs/kit": "^3.5.2",
+		"@sveltejs/vite-plugin-svelte": "^7.3.3",
+		"svelte": "^5.60.2",
+		"svelte-check": "^4.7.9",
+		"vite": "^8.4.2"
+	},
+	"dependencies": {
+		"@fontsource-variable/fraunces": "^5.3.1",
+		"@fontsource/figtree": "^5.3.1"
+	},
+	"imports": {
+		"#lib/*": "./src/lib/*"
+	},
+	"engines": {
+		"node": ">=22.12"
+	}
+}

@@ -1,0 +1,3 @@
+# Catalyst Slate: the build/ folder is plain prerendered HTML, served as static files.
+framework = "static"
+deployment_name = "default"

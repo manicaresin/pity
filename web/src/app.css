@@ -1,0 +1,244 @@
+/* Pitypleasure design tokens and shared pieces. Pure CSS, no framework.
+   VOICE   tender: a caring friend, never a scold; calm air, few words
+   IDEA    a vintage halftone travel poster of a mountain retreat you choose to go to
+   PICTURE the halftone painting of a monastery, snow range and prayer flags; the flags return as the 7 days
+   COLOUR  sampled from that painting: sky #1e4c72, aged-paper cream, saffron #d39623, flag red #d54a23, pine #363b32
+   TYPE    Fraunces (display) + Figtree (text), both bundled locally */
+
+:root {
+	color-scheme: light dark;
+	--sky: light-dark(#1e4c72, #10283b);
+	--sky2: light-dark(#2d5d83, #183a52);
+	--bg: light-dark(#f4ead6, #121b24);
+	--card: light-dark(#fbf5e8, #182532);
+	--ink: light-dark(#1b2733, #efe4cf);
+	--soft: light-dark(#4f5a63, #b5bcc2);
+	--line: light-dark(#e0d2b6, #2b3a48);
+	--saffron: #d9a02a;
+	--red: light-dark(#c0461f, #e46a40);
+	--pine: light-dark(#363b32, #1b201a);
+	--cream: #f8efdc;
+	--shade: light-dark(rgba(0, 0, 0, 0), rgba(6, 14, 22, 0.42));
+	--display: 'Fraunces Variable', Georgia, serif;
+	--text: Figtree, system-ui, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+	min-width: 0;
+}
+
+html {
+	scroll-behavior: smooth;
+	scroll-padding-top: 24px;
+}
+
+body {
+	margin: 0;
+	background: var(--bg);
+	color: var(--ink);
+	font: 17px/1.6 var(--text);
+	overflow-x: clip;
+	-webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+	font-family: var(--display);
+	font-weight: 650;
+	letter-spacing: -0.02em;
+	line-height: 1.05;
+	text-wrap: balance;
+	margin: 0;
+}
+
+h2 {
+	font-size: clamp(32px, 4.4vw, 48px);
+}
+
+h3 {
+	font-size: 22px;
+	line-height: 1.2;
+}
+
+p {
+	margin: 0;
+}
+
+a {
+	color: inherit;
+}
+
+:focus-visible {
+	outline: 3px solid var(--saffron);
+	outline-offset: 3px;
+}
+
+.band {
+	padding-block: clamp(48px, 7vw, 96px);
+	padding-left: max(5vw, 16px, env(safe-area-inset-left, 0px));
+	padding-right: max(5vw, 16px, env(safe-area-inset-right, 0px));
+}
+
+.band.flush {
+	padding-top: 0;
+}
+
+.wrap {
+	max-width: 1240px;
+	margin-inline: auto;
+}
+
+.lead {
+	font-size: 19px;
+	color: var(--soft);
+	max-width: 62ch;
+	margin-top: 16px;
+}
+
+.card {
+	background: var(--card);
+	border: 1px solid var(--line);
+	border-radius: 18px;
+	padding: 26px;
+}
+
+.card p {
+	color: var(--soft);
+	margin-top: 10px;
+}
+
+/* buttons */
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 0 22px;
+	border-radius: 999px;
+	font: 600 16px var(--text);
+	text-decoration: none;
+	border: 2px solid transparent;
+	cursor: pointer;
+	transition:
+		transform 0.15s,
+		background 0.15s;
+}
+
+.btn:hover {
+	transform: translateY(-1px);
+}
+
+.btn.gold {
+	background: var(--saffron);
+	color: #1d1405;
+}
+
+.btn.gold:hover {
+	background: #e6b03c;
+}
+
+.btn.ghost {
+	border-color: color-mix(in srgb, var(--cream) 55%, transparent);
+	color: var(--cream);
+	background: transparent;
+}
+
+.btn.ghost:hover {
+	background: color-mix(in srgb, var(--cream) 12%, transparent);
+}
+
+.btn.solid {
+	background: var(--sky);
+	color: var(--cream);
+}
+
+.btn.line {
+	border-color: var(--line);
+	color: var(--ink);
+	background: transparent;
+}
+
+.btn[disabled] {
+	opacity: 0.55;
+	cursor: not-allowed;
+	transform: none;
+}
+
+/* the app window used by the demos, so the site looks like the app */
+.device {
+	background: var(--card);
+	color: var(--ink);
+	border-radius: 20px;
+	box-shadow: 0 24px 0 -8px color-mix(in srgb, #000 22%, var(--sky));
+	overflow: hidden;
+}
+
+.device.inset {
+	box-shadow: 0 20px 0 -8px color-mix(in srgb, var(--sky) 22%, var(--bg));
+	border: 1px solid var(--line);
+}
+
+.bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 18px;
+	border-bottom: 1px solid var(--line);
+	font-weight: 600;
+	font-size: 15px;
+}
+
+.bar i {
+	width: 11px;
+	height: 11px;
+	border-radius: 50%;
+	background: var(--line);
+}
+
+.bar span {
+	margin-left: 8px;
+}
+
+.dbody {
+	padding: 24px clamp(18px, 3vw, 32px) 28px;
+}
+
+.note {
+	font-size: 14px;
+	color: var(--soft);
+	margin-top: 12px;
+	min-height: 1.5em;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+	body {
+		font-size: 16px;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto;
+	}
+
+	*,
+	*::before,
+	*::after {
+		transition: none !important;
+		animation: none !important;
+	}
+}

@@ -1,0 +1,9 @@
+[package]
+name = "pity-core"
+version = "0.1.0"
+edition = "2021"
+description = "Pitypleasure shared engine: domain blocking, SafeSearch, DNS answers, 7-day cooling-off lock."
+license = "MIT"
+
+[dependencies]
+# None on purpose: the engine compiles to every target (Windows, macOS, Linux, Android, iOS) with no extra code to audit.

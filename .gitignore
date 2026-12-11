@@ -1,0 +1,19 @@
+# Node / SvelteKit
+node_modules/
+web/build/
+web/.svelte-kit/
+web/.vite/
+
+# Rust
+core/target/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.log
+
+# Secrets never go in git
+.env
+.env.*
+!.env.example
