@@ -1,5 +1,6 @@
 <script>
 	import Logo from './Logo.svelte';
+	import { CTA_LABEL } from '#lib/content.js';
 
 	const links = [
 		['#how', 'How it works'],
@@ -17,7 +18,7 @@
 		<div class="links">
 			{#each links as [href, label] (href)}<a {href}>{label}</a>{/each}
 		</div>
-		<a class="btn gold" href="#get">Install</a>
+		<a class="btn gold" href="#get">{CTA_LABEL}</a>
 	</nav>
 	<div class="intro">
 		<h1>Choose your freedom once. We'll guard it on the hard nights.</h1>
@@ -27,7 +28,7 @@
 				you to remove it, Pitypleasure asks you, kindly, to wait seven days first.
 			</p>
 			<div class="cta">
-				<a class="btn gold" href="#get">Install</a>
+				<a class="btn gold" href="#get">{CTA_LABEL}</a>
 				<a class="btn ghost" href="#promise">See the 7-day promise</a>
 			</div>
 			<p class="trust">Free on every device. Your choice, never forced. Nothing you browse leaves your device.</p>
